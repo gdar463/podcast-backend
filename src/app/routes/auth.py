@@ -1,0 +1,59 @@
+from datetime import datetime, timedelta
+
+from fastapi import APIRouter
+from sqlalchemy import select, update
+
+import app.dto.auth as dto
+import security
+from app.envelope import APIError, APIException, Envelope, make_ok
+from config import config
+from db import APISession
+from model.user import User
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@router.post("/login")
+def login(session: APISession, body: dto.LoginRequest) -> Envelope[dto.Token]:
+    statement = select(User).where(User.email == body.email)
+    row = session.execute(statement).scalar_one_or_none()
+
+    if not row:
+        raise APIException(APIError.INVALID_CREDS)
+    elif not row.password:
+        raise APIException(APIError.INACTIVE_USER)
+
+    valid, new_hash = security.verify_pass(body.password, row.password)
+    if not valid:
+        raise APIException(APIError.INVALID_CREDS)
+
+    if new_hash:
+        statement = (
+            update(User).where(User.email == body.email).values(password=new_hash)
+        )
+        session.execute(statement)
+
+    expiry_delta = timedelta(minutes=config.TOKEN_EXPIRE_MINUTES)
+    access_token = security.create_token(row.id, datetime.now() + expiry_delta)
+    return make_ok(dto.Token(access_token=access_token))
+
+
+@router.post("/activate")
+def activate(session: APISession, body: dto.ActivateRequest) -> Envelope[dto.Token]:
+    statement = select(User).where(User.email == body.email)
+    row = session.execute(statement).scalar_one_or_none()
+
+    if not row:
+        raise APIException(APIError.INVALID_CREDS)
+    elif row.password:
+        raise APIException(APIError.USER_ALREADY_ACTIVE)
+    elif row.invite_code != body.invite_code:
+        raise APIException(APIError.INVALID_INVITE_CODE)
+
+    hashed = security.hash_pass(body.password)
+    statement = update(User).where(User.email == body.email).values(password=hashed)
+    session.execute(statement)
+
+    expiry_delta = timedelta(minutes=config.TOKEN_EXPIRE_MINUTES)
+    access_token = security.create_token(row.id, datetime.now() + expiry_delta)
+    return make_ok(dto.Token(access_token=access_token))
