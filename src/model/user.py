@@ -15,11 +15,8 @@ if TYPE_CHECKING:
 
 
 class UserType(Enum):
-    GENERIC = 1  # only insert and update own uploads
-    ADMIN = 2
-
-
-### SQL Table ###
+    GENERIC = "generic"  # only insert and update own uploads
+    ADMIN = "admin"
 
 
 class User(SQLBase):

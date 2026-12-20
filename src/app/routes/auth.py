@@ -7,14 +7,15 @@ import app.dto.auth as dto
 import security
 from app.envelope import APIError, APIException, Envelope, make_ok
 from config import config
-from db import APISession
+from db import DBSession
 from model.user import User
+from security import AuthedUser
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/login")
-def login(session: APISession, body: dto.LoginRequest) -> Envelope[dto.Token]:
+def login(session: DBSession, body: dto.LoginRequest) -> Envelope[dto.Token]:
     statement = select(User).where(User.email == body.email)
     row = session.execute(statement).scalar_one_or_none()
 
@@ -32,6 +33,7 @@ def login(session: APISession, body: dto.LoginRequest) -> Envelope[dto.Token]:
             update(User).where(User.email == body.email).values(password=new_hash)
         )
         session.execute(statement)
+        session.commit()
 
     expiry_delta = timedelta(minutes=config.TOKEN_EXPIRE_MINUTES)
     access_token = security.create_token(row.id, datetime.now() + expiry_delta)
@@ -39,7 +41,7 @@ def login(session: APISession, body: dto.LoginRequest) -> Envelope[dto.Token]:
 
 
 @router.post("/activate")
-def activate(session: APISession, body: dto.ActivateRequest) -> Envelope[dto.Token]:
+def activate(session: DBSession, body: dto.ActivateRequest) -> Envelope[dto.Token]:
     statement = select(User).where(User.email == body.email)
     row = session.execute(statement).scalar_one_or_none()
 
@@ -53,7 +55,15 @@ def activate(session: APISession, body: dto.ActivateRequest) -> Envelope[dto.Tok
     hashed = security.hash_pass(body.password)
     statement = update(User).where(User.email == body.email).values(password=hashed)
     session.execute(statement)
+    session.commit()
 
     expiry_delta = timedelta(minutes=config.TOKEN_EXPIRE_MINUTES)
     access_token = security.create_token(row.id, datetime.now() + expiry_delta)
+    return make_ok(dto.Token(access_token=access_token))
+
+
+@router.post("/refresh")
+def refresh(user: AuthedUser) -> Envelope[dto.Token]:
+    expiry_delta = timedelta(minutes=config.TOKEN_EXPIRE_MINUTES)
+    access_token = security.create_token(user.id, datetime.now() + expiry_delta)
     return make_ok(dto.Token(access_token=access_token))

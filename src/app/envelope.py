@@ -9,6 +9,26 @@ class APIError(Enum):
     INACTIVE_USER = ("inactive_user", "User inactive", 400)
     INVALID_INVITE_CODE = ("invalid_invite_code", "Invalid invite code", 400)
     USER_ALREADY_ACTIVE = ("user_already_active", "User already active", 400)
+    INVALID_TOKEN = ("unauthorized", "Unauthorized", 401)
+    FORBIDDEN = ("forbidden", "Forbidden", 403)
+    USER_ALREADY_EXISTS = ("user_already_exists", "User already exists", 400)
+    CANNOT_RESET_OWN_INVITE = (
+        "cannot_reset_own_invite",
+        "Cannot reset own invite code",
+        400,
+    )
+    USER_NOT_FOUND = ("user_not_found", "User not found", 404)
+    UNSUPPORTED_CONTENT_TYPE = (
+        "unsupported_content_type",
+        "Content Type unsupported",
+        400,
+    )
+    PODCAST_NOT_FOUND = ("podcast_not_found", "Podcast not found", 404)
+    PODCAST_ALREADY_UPLOADED = (
+        "podcast_already_uploaded",
+        "Podcast audio file already uplaoded",
+        409,
+    )
 
     def __init__(self, reason: str, message: str, status: int) -> None:
         self.reason = reason

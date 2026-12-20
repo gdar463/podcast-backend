@@ -17,7 +17,7 @@ def get_session() -> Generator[Session]:
         yield session
 
 
-APISession = Annotated[Session, Depends(get_session)]
+DBSession = Annotated[Session, Depends(get_session)]
 
 
 def init_db() -> None:
@@ -35,4 +35,3 @@ def init_db() -> None:
             )
             session.execute(statement)
             session.commit()
-            session.flush()

@@ -33,5 +33,11 @@ class Configuration(BaseSettings):
     def validate_invite_code(cls, code: str) -> str:
         return code.lower()
 
+    S3_BUCKET: str
+    S3_ENDPOINT_URL: str
+    S3_ACCESS_KEY_ID: str
+    S3_SECRET_ACCESS_KEY: str
+    S3_REGION_NAME: str = "auto"
+
 
 config = Configuration()
