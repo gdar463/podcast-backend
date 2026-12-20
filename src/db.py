@@ -13,7 +13,7 @@ engine = create_engine(str(config.DATABASE_URL), pool_pre_ping=True)
 
 
 def get_session() -> Generator[Session]:
-    with Session(engine) as session:
+    with Session(engine, autoflush=True) as session:
         yield session
 
 
@@ -35,3 +35,4 @@ def init_db() -> None:
             )
             session.execute(statement)
             session.commit()
+            session.flush()
