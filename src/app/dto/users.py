@@ -16,6 +16,7 @@ class UserResponse(BaseModel):
 
 class A_UserResponse(UserResponse):
     user_type: UserType
+    is_active: bool
 
 
 class A_UserList(BaseModel):

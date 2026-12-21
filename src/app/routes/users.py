@@ -32,13 +32,19 @@ def a_users(session: DBSession, user: AuthedUser) -> Envelope[dto.A_UserList]:
         raise APIException(APIError.FORBIDDEN)
 
     statement = select(
-        User.id, User.name, User.surname, User.email, User.created_at, User.user_type
+        User.id,
+        User.name,
+        User.surname,
+        User.email,
+        User.created_at,
+        User.user_type,
+        User.is_active,
     )
     users = session.execute(statement).mappings().all()
     return make_ok(dto.A_UserList(users=users))
 
 
-@router.post("/create")
+@router.post("/create", status_code=201)
 def a_create(
     session: DBSession, user: AuthedUser, body: dto.A_UserCreate
 ) -> Envelope[dto.A_InviteCode]:
@@ -58,6 +64,7 @@ def a_create(
         email=body.email,
         user_type=body.user_type,
         invite_code=invite_code,
+        is_active=False,
     )
     session.execute(statement)
     session.commit()
@@ -86,3 +93,23 @@ def a_reset_invite(
     session.commit()
 
     return make_ok(dto.A_InviteCode(invite_code=invite_code))
+
+
+@router.post("/{id}/deactivate", status_code=204)
+def a_deactivate(session: DBSession, user: AuthedUser, id: UUID):
+    if user.user_type != UserType.ADMIN:
+        raise APIException(APIError.FORBIDDEN)
+
+    if id == user.id:
+        raise APIException(APIError.CANNOT_DEACTIVATE_THEMSELF)
+
+    statement = select(User).where(User.id == id)
+    row = session.execute(statement).scalar_one_or_none()
+    if not row:
+        raise APIException(APIError.USER_NOT_FOUND)
+    elif not row.is_active:
+        raise APIException(APIError.USER_ALREADY_DEACTIVATED)
+
+    statement = update(User).where(User.id == id).values(password=None, is_active=False)
+    session.execute(statement)
+    session.commit()

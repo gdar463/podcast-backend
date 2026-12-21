@@ -31,7 +31,8 @@ class User(SQLBase):
     created_at: Mapped[datetime] = mapped_column(
         server_default=text("TIMEZONE('utc', NOW())")
     )
+    is_active: Mapped[bool] = mapped_column(server_default=text("TRUE"))
 
-    invite_code: Mapped[str] = mapped_column(CHAR(8))
+    invite_code: Mapped[str | None] = mapped_column(CHAR(8))
 
     podcasts: Mapped[list["Podcast"]] = relationship(back_populates="uploader")

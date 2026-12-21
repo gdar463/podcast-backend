@@ -8,7 +8,7 @@ import security
 from app.envelope import APIError, APIException, Envelope, make_ok
 from config import config
 from db import DBSession
-from model.user import User
+from model import User
 from security import AuthedUser
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -21,7 +21,7 @@ def login(session: DBSession, body: dto.LoginRequest) -> Envelope[dto.Token]:
 
     if not row:
         raise APIException(APIError.INVALID_CREDS)
-    elif not row.password:
+    elif not row.password or not row.is_active:
         raise APIException(APIError.INACTIVE_USER)
 
     valid, new_hash = security.verify_pass(body.password, row.password)
@@ -53,7 +53,11 @@ def activate(session: DBSession, body: dto.ActivateRequest) -> Envelope[dto.Toke
         raise APIException(APIError.INVALID_INVITE_CODE)
 
     hashed = security.hash_pass(body.password)
-    statement = update(User).where(User.email == body.email).values(password=hashed)
+    statement = (
+        update(User)
+        .where(User.email == body.email)
+        .values(password=hashed, is_active=True, invite_code=None)
+    )
     session.execute(statement)
     session.commit()
 

@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from model.podcast import UploadState
+from model import UploadState
 
 
 class PodcastResponse(BaseModel):
@@ -13,6 +13,7 @@ class PodcastResponse(BaseModel):
     author_class: str | None
     uploaded_at: datetime
     state: UploadState
+    topics: list[int] | None
 
 
 class A_PodcastResponse(PodcastResponse):

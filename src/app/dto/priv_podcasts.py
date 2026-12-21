@@ -8,6 +8,7 @@ class PodcastCreateRequest(BaseModel):
     author: str = Field(max_length=100)
     author_class: str | None = Field(min_length=2, max_length=2)
     content_type: str
+    topics: list[int] | None
 
 
 class PodcastCreateResponse(BaseModel):
@@ -17,3 +18,7 @@ class PodcastCreateResponse(BaseModel):
 
 class PodcastReuploadRequest(BaseModel):
     content_type: str
+
+
+class PodcastTopicPut(BaseModel):
+    topics: list[int]

@@ -22,8 +22,10 @@ class UploadState(Enum):
 podcast_topic = Table(
     "podcast_topic",
     SQLBase.metadata,
-    Column("podcast_id", ForeignKey("podcast.id"), primary_key=True),
-    Column("topic_id", ForeignKey("topic.id"), primary_key=True),
+    Column(
+        "podcast_id", ForeignKey("podcast.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Column("topic_id", ForeignKey("topic.id", ondelete="CASCADE"), primary_key=True),
 )
 
 
