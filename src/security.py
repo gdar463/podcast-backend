@@ -4,6 +4,8 @@ from datetime import datetime
 from typing import Annotated, Any
 
 import jwt
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
@@ -78,3 +80,10 @@ def authenticate(
 
 OptionallyAuthedUser = Annotated[User | None, Depends(get_user)]
 AuthedUser = Annotated[User, Depends(authenticate)]
+
+
+def get_keys() -> RSAPrivateKey:
+    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+RSAKey = Annotated[RSAPrivateKey, Depends(get_keys, scope="lifespan")]

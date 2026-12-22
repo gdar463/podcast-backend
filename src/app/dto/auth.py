@@ -1,6 +1,10 @@
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
+class AuthUrl(BaseModel):
+    auth_url: str
+
+
 class Token(BaseModel):
     access_token: str
 

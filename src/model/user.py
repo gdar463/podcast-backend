@@ -34,5 +34,6 @@ class User(SQLBase):
     is_active: Mapped[bool] = mapped_column(server_default=text("TRUE"))
 
     invite_code: Mapped[str | None] = mapped_column(CHAR(8))
+    google_info: Mapped[str] = mapped_column(String())
 
     podcasts: Mapped[list["Podcast"]] = relationship(back_populates="uploader")

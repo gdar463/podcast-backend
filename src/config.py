@@ -39,5 +39,14 @@ class Configuration(BaseSettings):
     S3_SECRET_ACCESS_KEY: str
     S3_REGION_NAME: str = "auto"
 
+    GOOGLE_AUTH_URL: str
+    GOOGLE_TOKEN_URL: str
+    GOOGLE_STATE_KEY: str
+    GCLOUD_CLIENT_ID: str
+    GCLOUD_CLIENT_SECRET: str
+    GCLOUD_CLIENT_REDIRECT: str
+    GCLOUD_AUTH_SCOPE: str
+    GCLOUD_AUTH_HD: str
+
 
 config = Configuration()

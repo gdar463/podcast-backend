@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+import httpx
 
 from fastapi import APIRouter
 from sqlalchemy import select, update
@@ -8,10 +9,38 @@ import security
 from app.envelope import APIError, APIException, Envelope, make_ok
 from config import config
 from db import DBSession
+from google import get_auth_url, verify_state
 from model import User
-from security import AuthedUser
+from security import AuthedUser, RSAKey
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@router.get("/auth-url")
+def google_auth_url(rsa_key: RSAKey) -> Envelope[dto.AuthUrl]:
+    return make_ok(dto.AuthUrl(auth_url=get_auth_url(rsa_key)))
+
+
+@router.get("/google-callback")
+async def google_callback(
+    session: DBSession, rsa_key: RSAKey, state: str, code: str
+) -> Envelope[dto.Token]:
+    if not verify_state(rsa_key, state):
+        raise APIException(APIError.INVALID_STATE)
+
+    async with httpx.AsyncClient() as client:
+        res = await client.post(
+            config.GOOGLE_TOKEN_URL,
+            data={
+                "code": code,
+                "client_id": config.GCLOUD_CLIENT_ID,
+                "client_secret": config.GCLOUD_CLIENT_SECRET,
+                "redirect_uri": config.GCLOUD_CLIENT_REDIRECT,
+                "grant_type": "authorization_code",
+            },
+        )
+        if res.status_code >= 200 and res.status_code <= 299:
+            raise APIException(APIError.GOOGLE_EXCHANGE_FAILED)
 
 
 @router.post("/login")
